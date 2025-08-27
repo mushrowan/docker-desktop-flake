@@ -6,14 +6,16 @@
   autoPatchelfHook,
   makeWrapper,
   libseccomp,
+  fontconfig,
+  hyprland,
   glibc,
   libcap_ng,
+  buildFHSEnv,
   alsa-lib,
   nss,
   gtk3,
   mesa,
   gcc,
-  patchelf,
   docker,
   qemu,
   libX11,
@@ -22,103 +24,9 @@
   systemdMinimal,
   pipewire,
   jack2,
-}:
-stdenv.mkDerivation rec {
+}: let
   pname = "docker-desktop";
   version = "1.0";
-
-  src = fetchurl {
-    url = "https://desktop.docker.com/linux/main/amd64/202357/docker-desktop-x86_64.pkg.tar.zst";
-    hash = "sha256-lI+x0m++cxZ/6NuTL1Nemkx4cnB9KAiI9gv3o7pd4Vw=";
-  };
-  sourceRoot = ".";
-
-  # dontAutoPatchelf = true;
-  nativeBuildInputs = [
-    autoPatchelfHook
-    wrapGAppsHook3
-    makeWrapper
-    patchelf
-  ];
-  buildInputs = [
-    libX11
-    systemdMinimal
-    docker-credential-helpers
-    zstd
-    gcc
-    libseccomp
-    libcap_ng
-    glibc
-    alsa-lib
-    nss
-    gtk3
-    mesa
-    docker
-    qemu
-    pipewire
-    jack2
-  ];
-  propagatedBuildInputs = buildInputs;
-  installPhase = ''
-    runHook preInstall
-
-    mkdir $out
-
-    mv * $out/
-
-    mkdir $out/bin
-    mkdir -p $out/share/applications
-    mkdir -p $out/lib/systemd/user
-
-
-    substitute $out/usr/share/applications/docker-desktop.desktop \
-      $out/share/applications/docker-desktop.desktop \
-      --replace-fail '/opt/' "$out/opt/"
-    substitute $out/usr/share/applications/docker-desktop-uri-handler.desktop \
-      $out/share/applications/docker-desktop-uri-handler.desktop \
-      --replace-fail '/opt/' "$out/opt/"
-    substituteInPlace $out/opt/docker-desktop/linuxkit/boot.img "/opt/" "$out/opt"
-
-    # chmod 0644 $out/lib/systemd/user/docker-desktop.service
-    # chmod 0644 $out/lib/systemd/system/docker-desktop.service
-
-    cp "$out/opt/docker-desktop/Docker Desktop" $out/bin/docker-desktop
-    cp $out/opt/docker-desktop/icudtl.dat $out/opt/docker-desktop/bin/
-    cp $out/opt/docker-desktop/icudtl.dat $out/bin/
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.backend" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.build" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.diagnose" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.url-handler" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.webgpu-runtime" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/docker-credential-pass" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/docker-desktop" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/extension-admin" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/virtiofsd" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/Docker Desktop" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/chrome-sandbox" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/chrome_crashpad_handler" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/bin/com.docker.backend" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/resources/app.asar.unpacked/build/Release/obj.target/pty.node" --run "cd $out/opt/docker-desktop"
-    wrapProgram "$out/opt/docker-desktop/resources/app.asar.unpacked/build/Release/pty.node" --run "cd $out/opt/docker-desktop"
-
-    runHook postInstall
-  '';
-
-  fixupPhase = ''
-    runHook preFixup
-
-    # runHook autoPatchelfHook
-    patchelf --add-needed libEGL.so $out/opt/docker-desktop/.Docker\ Desktop-wrapped
-    patchelf --add-needed libGL.so $out/opt/docker-desktop/.Docker\ Desktop-wrapped
-    patchelf --add-needed libGLESv2.so $out/opt/docker-desktop/.Docker\ Desktop-wrapped
-    patchelf --add-needed libvulkan.so.1 $out/opt/docker-desktop/.Docker\ Desktop-wrapped
-    patchelf --add-needed libvk_swiftshader.so $out/opt/docker-desktop/.Docker\ Desktop-wrapped
-
-    # for lib.getExe
-    makeWrapper "$out/opt/docker-desktop/Docker Desktop" "$out/bin/docker-desktop" --run "cd $out/opt/docker-desktop"
-
-    runHook postFixup
-  '';
 
   meta = {
     description = "Docker Desktop client";
@@ -126,6 +34,123 @@ stdenv.mkDerivation rec {
     license = lib.licenses.unfree;
     maintainers = [];
     platforms = ["x86_64-linux"];
-    mainProgram = "docker-desktop";
+    mainProgram = pname;
   };
-}
+  docker-desktop = stdenv.mkDerivation {
+    inherit pname version meta;
+
+    src = fetchurl {
+      url = "https://desktop.docker.com/linux/main/amd64/202357/docker-desktop-x86_64.pkg.tar.zst";
+      hash = "sha256-lI+x0m++cxZ/6NuTL1Nemkx4cnB9KAiI9gv3o7pd4Vw=";
+    };
+    sourceRoot = ".";
+
+    # dontAutoPatchelf = true;
+    nativeBuildInputs = [
+      autoPatchelfHook
+      wrapGAppsHook3
+      makeWrapper
+    ];
+
+    # preBuild = ''
+    #   addAutoPatchelfSearchPath $out/opt/docker-desktop/
+    # '';
+    installPhase = ''
+        mkdir -p $out/share/applications
+        mkdir $out/bin
+        ls -l
+        cp -r usr $out/
+        cp -r opt $out/
+        ln -s $out/opt/docker-desktop/* $out/bin/
+        ln -s $out/opt/docker-desktop/bin/* $out/bin/
+      # runHook autoPatchelfHook
+      patchelf --add-needed libEGL.so $out/opt/docker-desktop/Docker\ Desktop
+      patchelf --add-needed libGL.so $out/opt/docker-desktop/Docker\ Desktop
+      patchelf --add-needed libGLESv2.so $out/opt/docker-desktop/Docker\ Desktop
+      patchelf --add-needed libvulkan.so.1 $out/opt/docker-desktop/Docker\ Desktop
+      patchelf --add-needed libvk_swiftshader.so $out/opt/docker-desktop/Docker\ Desktop
+
+        ln -s $out/opt/*
+    '';
+    postFixup = ''
+      substituteInPlace $out/usr/share/applications/docker-desktop.desktop \
+        --replace-fail '/opt/' "$out/opt/"
+      substituteInPlace $out/usr/share/applications/docker-desktop-uri-handler.desktop \
+        --replace-fail '/opt/' "$out/opt/"
+    '';
+    buildInputs = [
+      libX11
+      systemdMinimal
+      docker-credential-helpers
+      zstd
+      gcc
+      libseccomp
+      libcap_ng
+      fontconfig
+      glibc
+      alsa-lib
+      nss
+      gtk3
+      mesa
+      docker
+      qemu
+      pipewire
+      jack2
+    ];
+  };
+in
+  buildFHSEnv {
+    inherit pname version meta;
+    targetPkgs = pkgs: [
+      docker-desktop
+      hyprland
+      libX11
+      systemdMinimal
+      docker-credential-helpers
+      zstd
+      gcc
+      libseccomp
+      fontconfig
+      libcap_ng
+      glibc
+      alsa-lib
+      nss
+      gtk3
+      mesa
+      docker
+      qemu
+      pipewire
+      jack2
+    ];
+    multiPkgs = pkgs: [
+      hyprland
+      libX11
+      systemdMinimal
+      docker-credential-helpers
+      zstd
+      gcc
+      libseccomp
+      fontconfig
+      libcap_ng
+      glibc
+      alsa-lib
+      nss
+      gtk3
+      mesa
+      docker
+      qemu
+      pipewire
+      jack2
+    ];
+    extraInstallCommands = ''
+      # ln -s ${docker-desktop}/opt $out/opt
+      # ln -s ${docker-desktop}/usr $out/usr
+      # ln -s ${docker-desktop}/share $out/share
+      # ln -s ${docker-desktop}/opt/docker-desktop/Docker\ Desktop $out/docker-desktop
+      # ln -s ${docker-desktop}/share/applications/docker-desktop.desktop $out/share/applications/docker-desktop.desktop
+      # ln -s ${docker-desktop}/share/applications/docker-desktop-uri-handler.desktop $out/share/applications/docker-desktop-uri-handler.desktop
+      ln -s ${docker-desktop}/usr/share $out
+      ln -s ${docker-desktop}/opt $out
+    '';
+    runScript = "docker-desktop";
+  }
