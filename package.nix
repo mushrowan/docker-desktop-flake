@@ -1,13 +1,16 @@
 {
   lib,
+dbus,
   stdenv,
   fetchurl,
   zstd,
-  autoPatchelfHook,
+  nspr,
   makeWrapper,
   libseccomp,
   fontconfig,
   hyprland,
+  glib,
+  wireplumber,
   glibc,
   libcap_ng,
   buildFHSEnv,
@@ -24,6 +27,9 @@
   systemdMinimal,
   pipewire,
   jack2,
+  gnome-keyring,
+  polkit,
+  polkit_gnome,
 }: let
   pname = "docker-desktop";
   version = "1.0";
@@ -47,14 +53,10 @@
 
     # dontAutoPatchelf = true;
     nativeBuildInputs = [
-      autoPatchelfHook
       wrapGAppsHook3
       makeWrapper
     ];
 
-    # preBuild = ''
-    #   addAutoPatchelfSearchPath $out/opt/docker-desktop/
-    # '';
     installPhase = ''
         mkdir -p $out/share/applications
         mkdir $out/bin
@@ -63,14 +65,11 @@
         cp -r opt $out/
         ln -s $out/opt/docker-desktop/* $out/bin/
         ln -s $out/opt/docker-desktop/bin/* $out/bin/
-      # runHook autoPatchelfHook
-      patchelf --add-needed libEGL.so $out/opt/docker-desktop/Docker\ Desktop
-      patchelf --add-needed libGL.so $out/opt/docker-desktop/Docker\ Desktop
-      patchelf --add-needed libGLESv2.so $out/opt/docker-desktop/Docker\ Desktop
-      patchelf --add-needed libvulkan.so.1 $out/opt/docker-desktop/Docker\ Desktop
-      patchelf --add-needed libvk_swiftshader.so $out/opt/docker-desktop/Docker\ Desktop
-
-        ln -s $out/opt/*
+        #       patchelf --add-needed libEGL.so $out/opt/docker-desktop/Docker\ Desktop
+      # patchelf --add-needed libGL.so $out/opt/docker-desktop/Docker\ Desktop
+      # patchelf --add-needed libGLESv2.so $out/opt/docker-desktop/Docker\ Desktop
+      # patchelf --add-needed libvulkan.so.1 $out/opt/docker-desktop/Docker\ Desktop
+      # patchelf --add-needed libvk_swiftshader.so $out/opt/docker-desktop/Docker\ Desktop
     '';
     postFixup = ''
       substituteInPlace $out/usr/share/applications/docker-desktop.desktop \
@@ -116,30 +115,17 @@ in
       alsa-lib
       nss
       gtk3
+      glib
       mesa
       docker
+      gnome-keyring
+      polkit
+      polkit_gnome
+      nspr
       qemu
       pipewire
-      jack2
-    ];
-    multiPkgs = pkgs: [
-      hyprland
-      libX11
-      systemdMinimal
-      docker-credential-helpers
-      zstd
-      gcc
-      libseccomp
-      fontconfig
-      libcap_ng
-      glibc
-      alsa-lib
-      nss
-      gtk3
-      mesa
-      docker
-      qemu
-      pipewire
+      wireplumber
+      dbus
       jack2
     ];
     extraInstallCommands = ''
@@ -149,8 +135,8 @@ in
       # ln -s ${docker-desktop}/opt/docker-desktop/Docker\ Desktop $out/docker-desktop
       # ln -s ${docker-desktop}/share/applications/docker-desktop.desktop $out/share/applications/docker-desktop.desktop
       # ln -s ${docker-desktop}/share/applications/docker-desktop-uri-handler.desktop $out/share/applications/docker-desktop-uri-handler.desktop
-      ln -s ${docker-desktop}/usr/share $out
-      ln -s ${docker-desktop}/opt $out
+      # ln -s ${docker-desktop}/usr/share $out
+      # ln -s ${docker-desktop}/opt $out
     '';
-    runScript = "docker-desktop";
+    runScript = "'Docker Desktop'";
   }
