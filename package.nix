@@ -1,12 +1,29 @@
 {
   lib,
-dbus,
+libGL,
+  libxcb,
+  xcb-proto,
+  xcbutil,
+  cups,
+  expat,
+  pango,
+  cairo,
+  libxkbcommon,
+  libXcomposite,
+  libXdamage,
+  libXfixes,
+  dbus,
   stdenv,
+  libxext,
+  libXrandr,
+  libgbm,
   fetchurl,
   zstd,
   nspr,
   makeWrapper,
+  wayland,
   libseccomp,
+  at-spi2-atk,
   fontconfig,
   hyprland,
   glib,
@@ -23,7 +40,6 @@ dbus,
   qemu,
   libX11,
   docker-credential-helpers,
-  wrapGAppsHook3,
   systemdMinimal,
   pipewire,
   jack2,
@@ -53,23 +69,21 @@ dbus,
 
     # dontAutoPatchelf = true;
     nativeBuildInputs = [
-      wrapGAppsHook3
+      # wrapGAppsHook3
       makeWrapper
     ];
 
     installPhase = ''
-        mkdir -p $out/share/applications
-        mkdir $out/bin
-        ls -l
-        cp -r usr $out/
-        cp -r opt $out/
-        ln -s $out/opt/docker-desktop/* $out/bin/
-        ln -s $out/opt/docker-desktop/bin/* $out/bin/
-        #       patchelf --add-needed libEGL.so $out/opt/docker-desktop/Docker\ Desktop
-      # patchelf --add-needed libGL.so $out/opt/docker-desktop/Docker\ Desktop
-      # patchelf --add-needed libGLESv2.so $out/opt/docker-desktop/Docker\ Desktop
-      # patchelf --add-needed libvulkan.so.1 $out/opt/docker-desktop/Docker\ Desktop
-      # patchelf --add-needed libvk_swiftshader.so $out/opt/docker-desktop/Docker\ Desktop
+       mkdir -p $out/share/applications
+       mkdir $out/bin
+       ls -l
+       cp -r usr $out/
+       cp -r opt $out/
+       ln -s $out/opt/docker-desktop/* $out/bin/
+       ln -s $out/opt/docker-desktop/bin/* $out/bin/
+      patchelf \
+       --add-needed libEGL.so $out/opt/docker-desktop/libEGL.so --add-needed libGLESv2.so $out/opt/docker-desktop/libGLESv2.so --add-needed libvulkan.so.1 $out/opt/docker-desktop/libvulkan.so.1 --add-needed libvk_swiftshader.so $out/opt/docker-desktop/libvk_swiftshader.so \
+       --add-rpath $out/opt/docker-desktop/ --force-rpath $out/opt/docker-desktop/Docker\ Desktop
     '';
     postFixup = ''
       substituteInPlace $out/usr/share/applications/docker-desktop.desktop \
@@ -80,6 +94,7 @@ dbus,
     buildInputs = [
       libX11
       systemdMinimal
+      libGL
       docker-credential-helpers
       zstd
       gcc
@@ -102,41 +117,60 @@ in
     inherit pname version meta;
     targetPkgs = pkgs: [
       docker-desktop
-      hyprland
-      libX11
-      systemdMinimal
-      docker-credential-helpers
-      zstd
-      gcc
-      libseccomp
-      fontconfig
-      libcap_ng
-      glibc
       alsa-lib
-      nss
-      gtk3
-      glib
-      mesa
+      at-spi2-atk
+      libGL
+      cairo
+      cups
+      dbus
       docker
+      docker-credential-helpers
+      expat
+      fontconfig
+      gcc
+      glib
+      glibc
       gnome-keyring
+      gtk3
+      hyprland
+      jack2
+      libX11
+      libXrandr
+      libcap_ng
+      libgbm
+      libseccomp
+      libxcb
+      libxext
+      mesa
+      nspr
+      nss
+      pango
+      pipewire
       polkit
       polkit_gnome
-      nspr
       qemu
-      pipewire
+      systemdMinimal
+      wayland
       wireplumber
-      dbus
-      jack2
+      xcb-proto
+      xcbutil
+      libxkbcommon
+      libXcomposite
+
+      libXdamage
+      libXfixes
+      zstd
     ];
     extraInstallCommands = ''
-      # ln -s ${docker-desktop}/opt $out/opt
-      # ln -s ${docker-desktop}/usr $out/usr
-      # ln -s ${docker-desktop}/share $out/share
-      # ln -s ${docker-desktop}/opt/docker-desktop/Docker\ Desktop $out/docker-desktop
-      # ln -s ${docker-desktop}/share/applications/docker-desktop.desktop $out/share/applications/docker-desktop.desktop
-      # ln -s ${docker-desktop}/share/applications/docker-desktop-uri-handler.desktop $out/share/applications/docker-desktop-uri-handler.desktop
+      mkdir -p $out/share/applications
+      mkdir -p $out/lib/systemd/user
+      ln -s ${docker-desktop}/usr/lib/systemd/user/docker-desktop $out/lib/systemd/user/
+      ln -s ${docker-desktop}/usr/share/applications/docker-desktop.desktop $out/share/applications/docker-desktop.desktop
+      ln -s ${docker-desktop}/usr/share/applications/docker-desktop-uri-handler.desktop $out/share/applications/docker-desktop-uri-handler.desktop
       # ln -s ${docker-desktop}/usr/share $out
       # ln -s ${docker-desktop}/opt $out
+      mkdir $out/source
+      cp -r ${docker-desktop} $out/source/
     '';
     runScript = "'Docker Desktop'";
   }
