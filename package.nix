@@ -1,6 +1,6 @@
 {
   lib,
-libGL,
+  libGL,
   libxcb,
   xcb-proto,
   xcbutil,
@@ -86,6 +86,8 @@ libGL,
        --add-rpath $out/opt/docker-desktop/ --force-rpath $out/opt/docker-desktop/Docker\ Desktop
     '';
     postFixup = ''
+      substituteInPlace $out/usr/lib/systemd/user/docker-desktop.service \
+        --replace-fail '/opt/' "$out/opt/"
       substituteInPlace $out/usr/share/applications/docker-desktop.desktop \
         --replace-fail '/opt/' "$out/opt/"
       substituteInPlace $out/usr/share/applications/docker-desktop-uri-handler.desktop \
@@ -115,6 +117,11 @@ libGL,
 in
   buildFHSEnv {
     inherit pname version meta;
+    profile = ''
+      export SYSTEMD_UNIT_PATH=${docker-desktop}/usr/lib/systemd/user/
+      systemctl --user link ${docker-desktop}/usr/lib/systemd/user/docker-desktop.service
+      # systemctl link ${docker-desktop}/usr/lib/systemd/user/docker-desktop.service
+    '';
     targetPkgs = pkgs: [
       docker-desktop
       alsa-lib
@@ -173,4 +180,5 @@ in
       cp -r ${docker-desktop} $out/source/
     '';
     runScript = "'Docker Desktop'";
+    # runScript = "docker-desktop";
   }
